@@ -1,0 +1,37 @@
+{
+  "name": "logical-day",
+  "version": "0.1.0",
+  "description": "Timezone-aware logical days: grace windows, ISO weekdays, exempt-day bitmasks. Zero deps.",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "src"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.ts",
+    "build": "tsc -p tsconfig.json",
+    "prepublishOnly": "npm run build"
+  },
+  "keywords": [
+    "timezone",
+    "streak",
+    "calendar",
+    "date",
+    "iana"
+  ],
+  "license": "MIT",
+  "devDependencies": {
+    "typescript": "^5.7.2"
+  }
+}

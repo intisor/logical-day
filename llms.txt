@@ -1,0 +1,84 @@
+# logical-day
+
+> Timezone-aware "which day is it for this user?" math. Zero dependencies, no date library.
+
+Canonical machine-readable spec. Package: `logical-day` (npm). Entry: `src/index.ts`
+(TypeScript source; `dist/` after `npm run build`).
+
+## Install and import
+
+```ts
+import {
+  logicalDate, today, parseISODate, formatISODate, isoWeekday, isExemptWeekday,
+  addDays, daysBetween, datesBetween, endOfDayUTC, nextWindowExpiry,
+  secondsUntilExpiry, WEEKDAY_BITS, WEEKDAYS_ONLY, EVERY_DAY,
+} from 'logical-day';
+```
+
+Node >= 18 at runtime. The test suite runs TypeScript directly and needs Node >= 23.6.
+
+## Core concept
+
+A **logical day** is the calendar date in the user's IANA zone *after* subtracting a grace
+window. Grace is applied in **absolute time**, then the zone is applied.
+
+User in `Africa/Lagos` acting at 01:30 Tuesday, grace 120 min:
+`01:30 − 2h = 23:30 Monday` → `'2026-11-30'`.
+
+## API
+
+```ts
+logicalDate(instant: Date, timeZone?: string, graceMinutes?: number): string  // 'YYYY-MM-DD'
+today(timeZone?: string, graceMinutes?: number, now?: Date): string
+parseISODate(date: string): [year: number, month: number, day: number]        // throws
+formatISODate(y: number, m: number, d: number): string
+isoWeekday(date: string): number                     // Monday = 1 … Sunday = 7
+isExemptWeekday(date: string, mask: number): boolean
+addDays(date: string, days: number): string          // handles negative days
+daysBetween(from: string, to: string): number        // signed
+datesBetween(startExclusive: string, endExclusive: string): string[]
+endOfDayUTC(date: string, timeZone: string): Date    // 23:59:59.999 local
+nextWindowExpiry(from: string, tz: string, mask?: number, graceMinutes?: number): Date
+secondsUntilExpiry(from, tz, mask?, graceMinutes?, now?): number  // floored at 0
+```
+
+Defaults: `timeZone = 'UTC'`, `graceMinutes = 0`, `mask = 0`.
+
+Bitmasks: `WEEKDAY_BITS.monday === 1` … `WEEKDAY_BITS.sunday === 64`; `WEEKDAYS_ONLY`,
+`EVERY_DAY`. A Sunday is bit 6, **not** bit 0 — ISO numbering, not `getDay()` numbering.
+
+## Semantics that matter
+
+- `nextWindowExpiry` walks forward to the **first non-exempt weekday** and closes at that
+  day's end-of-day, plus grace. An exempt weekend pushes the deadline to Monday; it does not
+  pause the clock.
+- `endOfDayUTC` resolves the zone offset **on that date**, so DST days are correct and a
+  cached offset is not.
+- A mask covering all seven weekdays makes expiry impossible; `nextWindowExpiry` throws
+  rather than looping.
+
+## Gotchas an LLM usually gets wrong
+
+- Do not replace `endOfDayUTC` with `date + 'T23:59:59Z'`. That is UTC end-of-day, not the
+  user's, and is wrong by the zone offset — up to 14 hours.
+- Do not use `getDay()` for exemption checks; use `isoWeekday`, which is 1-based and maps
+  Sunday to 7.
+- Do not implement grace by subtracting from the formatted date string; subtract from the
+  instant (`instant - graceMinutes * 60_000`) before formatting.
+- `Intl.DateTimeFormat('en-CA', …)` is used for `YYYY-MM-DD` output. Keep `en-CA`; `en-US`
+  yields `MM/DD/YYYY`.
+- There is no `Date` in the public API except at the boundaries (`Date` in, `Date` out).
+
+## Test
+
+```bash
+npm test      # node --test, 20 assertions, runs the .ts source directly
+npm run build # tsc -> dist/
+```
+
+DST, leap day, half-hour offset (`Asia/Kolkata`), exclusion masks and expiry boundaries are
+all pinned. If a change fails those, the change is wrong.
+
+## License
+
+MIT © 2026 Abdulawwal Intisor
