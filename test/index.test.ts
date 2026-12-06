@@ -3,7 +3,8 @@ import { describe, it } from 'node:test';
 
 import {
   EVERY_DAY,
-  WEEKDAYS_ONLY,
+  WEEKENDS_EXEMPT,
+  NO_EXEMPT_DAYS,
   WEEKDAY_BITS,
   addDays,
   datesBetween,
@@ -74,7 +75,8 @@ describe('weekdays and masks', () => {
   });
 
   it('reads the bitmask', () => {
-    assert.equal(WEEKDAYS_ONLY, 0b0011111);
+    assert.equal(WEEKENDS_EXEMPT, 0b1100000, 'a mask names exempt days, not working days');
+    assert.equal(NO_EXEMPT_DAYS, 0);
     assert.equal(EVERY_DAY, 0b1111111);
     assert.equal(isExemptWeekday('2026-12-05', WEEKDAY_BITS.saturday), true);
     assert.equal(isExemptWeekday('2026-12-04', WEEKDAY_BITS.saturday), false);
@@ -131,7 +133,7 @@ describe('nextWindowExpiry', () => {
 
   it('skips exempt weekdays and lands on the next working day', () => {
     // Friday 2026-12-04, weekends exempt -> the window closes at the end of Monday.
-    const expiry = nextWindowExpiry('2026-12-04', 'UTC', WEEKDAY_BITS.saturday | WEEKDAY_BITS.sunday);
+    const expiry = nextWindowExpiry('2026-12-04', 'UTC', WEEKENDS_EXEMPT);
     assert.equal(isoWeekday('2026-12-07'), 1);
     assert.equal(expiry.toISOString(), '2026-12-07T23:59:59.999Z');
   });

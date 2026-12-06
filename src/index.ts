@@ -22,9 +22,17 @@ export const WEEKDAY_BITS = {
   sunday: 1 << 6,
 } as const;
 
-/** Mon–Fri, the common "weekdays only" mask. */
-export const WEEKDAYS_ONLY = 0b0011111;
-/** All seven days. */
+/**
+ * Saturday and Sunday exempt — the common "business days only" policy.
+ *
+ * Read the direction: a mask names the days that are **exempt** (skipped), not the days
+ * that count. So this is `sat | sun`, and `WEEKDAYS_ONLY` does not exist — that name
+ * would mean Monday to Friday are skipped.
+ */
+export const WEEKENDS_EXEMPT = (1 << 5) | (1 << 6);
+/** No weekday is exempt: every day counts. */
+export const NO_EXEMPT_DAYS = 0;
+/** Every weekday exempt. Not a usable policy — `nextWindowExpiry` throws. */
 export const EVERY_DAY = 0b1111111;
 
 const MS_PER_DAY = 86_400_000;

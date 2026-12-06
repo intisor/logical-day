@@ -21,7 +21,7 @@ npm i logical-day
 ```
 
 ```js
-import { logicalDate, nextWindowExpiry, WEEKDAYS_ONLY } from 'logical-day';
+import { logicalDate, nextWindowExpiry, WEEKENDS_EXEMPT } from 'logical-day';
 
 const at = new Date('2026-12-01T00:30:00Z'); // 01:30 Tuesday in Lagos
 
@@ -29,7 +29,7 @@ logicalDate(at, 'Africa/Lagos');        // '2026-12-01'
 logicalDate(at, 'Africa/Lagos', 120);   // '2026-11-30'  <- 2h grace, still Monday
 
 // Weekends exempt: the window opened Friday closes at the end of Monday.
-nextWindowExpiry('2026-12-04', 'Africa/Lagos', WEEKDAYS_ONLY, 0);
+nextWindowExpiry('2026-12-04', 'Africa/Lagos', WEEKENDS_EXEMPT, 0);
 // Date 2026-12-07T22:59:59.999Z
 ```
 
@@ -55,7 +55,10 @@ platform API used is `Intl.DateTimeFormat`, which every runtime has.
 | `nextWindowExpiry(from, tz, mask, grace)` | `Date` | first non-exempt day's end + grace |
 | `secondsUntilExpiry(...)` | number | floored at 0 |
 
-Masks: `WEEKDAY_BITS.monday === 1` … `sunday === 64`, plus `WEEKDAYS_ONLY` and `EVERY_DAY`.
+Masks name the days that are **exempt** — skipped — not the days that count.
+`WEEKENDS_EXEMPT` is `sat | sun` (`0b1100000`); there is deliberately no `WEEKDAYS_ONLY`,
+because that name would mean Monday to Friday are skipped. Also exported: `NO_EXEMPT_DAYS`
+and `EVERY_DAY` (which makes expiry impossible, so it throws).
 `nextWindowExpiry` walks forward to the first *non-exempt* weekday and closes at its
 end-of-day, so an exempt weekend pushes the deadline to Monday rather than pausing it.
 

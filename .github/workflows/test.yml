@@ -1,0 +1,55 @@
+name: test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  # The suite runs the TypeScript source directly, which needs Node >= 23.6.
+  test:
+    name: test (node 24)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Test
+        run: npm test
+
+  # The published artefact is plain ES2022 and must build and run on the LTS line.
+  build:
+    name: build + run (node ${{ matrix.node }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [20, 22, 24]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - name: Install the one dev dependency
+        run: npm install
+      - name: Build
+        run: npm run build
+      - name: Exercise the built output
+        run: |
+          node --input-type=module -e '
+            import { logicalDate, nextWindowExpiry, WEEKENDS_EXEMPT } from "./dist/index.js";
+            const at = new Date("2026-12-01T00:30:00Z");
+            const a = logicalDate(at, "Africa/Lagos", 120);
+            const b = logicalDate(at, "Africa/Lagos");
+            const expiry = nextWindowExpiry("2026-12-04", "Africa/Lagos", WEEKENDS_EXEMPT, 0);
+            console.log({ a, b, expiry: expiry.toISOString() });
+            if (a !== "2026-11-30" || b !== "2026-12-01") throw new Error("logical date drifted");
+            if (expiry.toISOString() !== "2026-12-07T22:59:59.999Z") throw new Error("expiry drifted");
+          '
+      - name: Check the tarball contains dist and src
+        run: npm pack --dry-run

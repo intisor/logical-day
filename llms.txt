@@ -11,7 +11,7 @@ Canonical machine-readable spec. Package: `logical-day` (npm). Entry: `src/index
 import {
   logicalDate, today, parseISODate, formatISODate, isoWeekday, isExemptWeekday,
   addDays, daysBetween, datesBetween, endOfDayUTC, nextWindowExpiry,
-  secondsUntilExpiry, WEEKDAY_BITS, WEEKDAYS_ONLY, EVERY_DAY,
+  secondsUntilExpiry, WEEKDAY_BITS, WEEKENDS_EXEMPT, NO_EXEMPT_DAYS, EVERY_DAY,
 } from 'logical-day';
 ```
 
@@ -44,8 +44,16 @@ secondsUntilExpiry(from, tz, mask?, graceMinutes?, now?): number  // floored at 
 
 Defaults: `timeZone = 'UTC'`, `graceMinutes = 0`, `mask = 0`.
 
-Bitmasks: `WEEKDAY_BITS.monday === 1` … `WEEKDAY_BITS.sunday === 64`; `WEEKDAYS_ONLY`,
-`EVERY_DAY`. A Sunday is bit 6, **not** bit 0 — ISO numbering, not `getDay()` numbering.
+Bitmasks: `WEEKDAY_BITS.monday === 1` … `WEEKDAY_BITS.sunday === 64`. A Sunday is bit 6,
+**not** bit 0 — ISO numbering, not `getDay()` numbering.
+
+Exported masks name **exempt** days, not working days:
+
+- `WEEKENDS_EXEMPT` = `(1<<5)|(1<<6)` = `0b1100000` — the business-days policy.
+- `NO_EXEMPT_DAYS` = `0` — every day counts.
+- `EVERY_DAY` = `0b1111111` — every day exempt; `nextWindowExpiry` throws.
+
+There is no `WEEKDAYS_ONLY` on purpose: as an exempt mask it would skip Monday–Friday.
 
 ## Semantics that matter
 
@@ -59,6 +67,9 @@ Bitmasks: `WEEKDAY_BITS.monday === 1` … `WEEKDAY_BITS.sunday === 64`; `WEEKDAY
 
 ## Gotchas an LLM usually gets wrong
 
+- Do not invert the mask. `WEEKENDS_EXEMPT` means "skip Saturday and Sunday", not "only
+  allow Saturday and Sunday". Passing `0b0011111` exempts Monday–Friday and leaves only the
+  weekend live.
 - Do not replace `endOfDayUTC` with `date + 'T23:59:59Z'`. That is UTC end-of-day, not the
   user's, and is wrong by the zone offset — up to 14 hours.
 - Do not use `getDay()` for exemption checks; use `isoWeekday`, which is 1-based and maps
