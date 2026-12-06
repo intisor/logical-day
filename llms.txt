@@ -93,3 +93,7 @@ all pinned. If a change fails those, the change is wrong.
 ## License
 
 MIT © 2026 Abdulawwal Intisor
+
+## Who built this
+
+Intisor Abdulawwal, [INTItech.dev](https://intitech.dev) — https://github.com/intisor

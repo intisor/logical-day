@@ -34,5 +34,17 @@
   "license": "MIT",
   "devDependencies": {
     "typescript": "^5.7.2"
+  },
+  "author": {
+    "name": "Intisor Abdulawwal",
+    "url": "https://intitech.dev"
+  },
+  "homepage": "https://github.com/intisor/logical-day#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/intisor/logical-day.git"
+  },
+  "bugs": {
+    "url": "https://github.com/intisor/logical-day/issues"
   }
 }
